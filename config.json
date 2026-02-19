@@ -1,0 +1,11 @@
+{
+  "Thumbs_UP": { "type": "system", "value": "play_music" },
+  "Thumbs_DOWN": { "type": "system", "value": "pause_music" },
+  "One": { "type": "system", "value": "next_tab" },
+  "Two": { "type": "system", "value": "volume_up" },
+  "Three": { "type": "system", "value": "volume_down" },
+  "Four": { "type": "system", "value": "previous_tab" },
+  "Five": { "type": "system", "value": "open_browser" },
+  "Fist": { "type": "keyboard", "value": "space" },
+  "Two+Three": { "type": "system", "value": "close_window" }
+}
