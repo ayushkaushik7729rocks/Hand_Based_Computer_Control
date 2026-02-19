@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Jarvis</title>
+
+    <style>
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .bg {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    z-index: -3;
+
+    background: linear-gradient(
+        120deg,
+        #0f0c29,
+        #1a1a40,
+        #1f4068,
+        #162447,
+        #00c6ff,
+        #0072ff
+        );
+
+    background-size: 400% 400%;
+    animation: gradientMove 18s ease infinite;
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .glow {
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: -1;
+
+            background: radial-gradient(circle,
+                    rgba(0,255,255,0.25),
+                    transparent 70%);
+
+            transform: translate(-50%, -50%);
+            transition: background 0.3s;
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -2;
+        }
+
+        .container {
+            width: 80%;
+            margin: auto;
+            margin-top: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 0 0 15px #00f5ff;
+        }
+
+        .card {
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(18px);
+            border: 1px solid rgba(0,255,255,0.3);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+
+            box-shadow:
+                0 0 20px rgba(0,255,255,0.2),
+                inset 0 0 15px rgba(255,0,255,0.2);
+        }
+
+        button {
+            padding: 12px 22px;
+            margin: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            color: white;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            transform: scale(1.1);
+            box-shadow:
+                0 0 10px #fff,
+                0 0 20px currentColor,
+                0 0 40px currentColor;
+        }
+
+        .start { background: linear-gradient(45deg,#00ff87,#00c853); }
+        .stop { background: linear-gradient(45deg,#ff1744,#d50000); }
+        .train { background: linear-gradient(45deg,#2979ff,#00e5ff); }
+        .add { background: linear-gradient(45deg,#ff9100,#ff3d00); }
+
+        #status {
+            margin-top: 20px;
+            font-size: 18px;
+            text-align: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+        }
+
+        th {
+            background: rgba(0,255,255,0.25);
+        }
+
+        tr {
+            background: rgba(255,255,255,0.05);
+            transition: 0.3s;
+        }
+
+        tr:hover {
+            background: rgba(0,255,255,0.15);
+            transform: scale(1.01);
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="bg"></div>
+<div class="glow" id="glow"></div>
+<canvas id="particles"></canvas>
+
+<div class="container">
+
+    <h1>Jarvis</h1>
+
+    <div class="card">
+
+        <button class="start"
+            onmouseover="setGlowColor('#00ff87')"
+            onclick="startSystem()">Start System</button>
+
+        <button class="stop"
+            onmouseover="setGlowColor('#ff1744')"
+            onclick="stopSystem()">Stop System</button>
+
+        <button class="train"
+            onmouseover="setGlowColor('#2979ff')"
+            onclick="retrain()">Retrain Model</button>
+
+        <button class="add"
+            onmouseover="setGlowColor('#ff9100')"
+            onclick="addGesture()">Add Gesture</button>
+
+        
+        <button class="train" onclick="openModifyPopup()">Modify Gesture</button>
+
+
+        <div id="status">System Status: Idle</div>
+
+    </div>
+
+    <div class="card">
+
+        <h2>Gesture Mapping</h2>
+
+        <table>
+            <tr>
+                <th>Gesture</th>
+                <th>Action</th>
+            </tr>
+
+            <tr><td>Thumbs_UP</td><td>play_music</td></tr>
+            <tr><td>Thumbs_DOWN</td><td>pause_music</td></tr>
+            <tr><td>One</td><td>next_tab</td></tr>
+            <tr><td>Two</td><td>volume_up</td></tr>
+            <tr><td>Three</td><td>volume_down</td></tr>
+            <tr><td>Four</td><td>previous_tab</td></tr>
+            <tr><td>Five</td><td>open_browser</td></tr>
+            <tr><td>Fist</td><td>play_pause</td></tr>
+            <tr><td>Two+Three</td><td>close_window</td></tr>
+
+        </table>
+
+    </div>
+    <!-- <div id="modifyPopup"
+     style="display:none;
+            position:fixed;
+            top:50%;
+            left:50%;
+            transform:translate(-50%,-50%);
+            background:rgba(0,0,0,0.8);
+            padding:20px;
+            border-radius:10px;
+            border:1px solid cyan;
+            z-index:1000;">
+
+    <h3>Modify Gesture</h3>
+
+    <label>Gesture:</label><br>
+    <select id="gestureSelect">
+        <option>Thumbs_UP</option>
+        <option>Thumbs_DOWN</option>
+        <option>One</option>
+        <option>Two</option>
+        <option>Three</option>
+        <option>Four</option>
+        <option>Five</option>
+        <option>Fist</option>
+        <option>Two+Three</option>
+    </select>
+
+    <br><br>
+
+    <label>Action:</label><br>
+    <select id="actionSelect">
+        <option value="play_music">Play Music</option>
+        <option value="pause_music">Pause Music</option>
+        <option value="next_tab">Next Tab</option>
+        <option value="previous_tab">Previous Tab</option>
+        <option value="volume_up">Volume Up</option>
+        <option value="volume_down">Volume Down</option>
+        <option value="open_browser">Open Browser</option>
+        <option value="play_pause">Play/Pause</option>
+        <option value="close_window">Close Window</option>
+    </select>
+
+    <br><br>
+
+    <button onclick="submitModify()">Update</button>
+    <button onclick="closeModify()">Cancel</button>
+
+    </div> -->
+    <div id="modifyPopup"
+     style="display:none;
+            position:fixed;
+            top:50%;
+            left:50%;
+            transform:translate(-50%,-50%);
+            background:rgba(0,0,0,0.9);
+            padding:20px;
+            border-radius:10px;
+            border:1px solid cyan;
+            z-index:1000;">
+
+    <h3>Modify Gesture</h3>
+
+    <label>Gesture:</label><br>
+    <select id="gestureSelect">
+        <option>Thumbs_UP</option>
+        <option>Thumbs_DOWN</option>
+        <option>One</option>
+        <option>Two</option>
+        <option>Three</option>
+        <option>Four</option>
+        <option>Five</option>
+        <option>Fist</option>
+        <option>Two+Three</option>
+    </select>
+
+    <br><br>
+
+    <label>Action Type:</label><br>
+    <select id="actionType">
+        <option value="system">System Action</option>
+        <option value="keyboard">Keyboard Key</option>
+    </select>
+
+    <br><br>
+
+    <div id="systemBox">
+        <select id="systemAction">
+            <option value="play_music">Play Music</option>
+            <option value="pause_music">Pause Music</option>
+            <option value="next_tab">Next Tab</option>
+            <option value="previous_tab">Previous Tab</option>
+            <option value="volume_up">Volume Up</option>
+            <option value="volume_down">Volume Down</option>
+            <option value="open_browser">Open Browser</option>
+            <option value="close_window">Close Window</option>
+        </select>
+    </div>
+
+    <!-- <div id="keyboardBox" style="display:none;">
+        <input type="text"
+               id="keyboardInput"
+               placeholder="enter, space, esc, ctrl+c">
+    </div> -->
+
+    <div id="keyboardBox" style="display:none;">
+
+    <input type="text"
+           id="keyboardInput"
+           placeholder="Press Record and hit a key"
+           readonly>
+
+    <br><br>
+
+    <button onclick="startKeyRecording()">Record Key</button>
+
+    </div>
+
+    <br><br>
+
+    <button onclick="submitModify()">Update</button>
+    <button onclick="closeModify()">Cancel</button>
+
+    </div>
+
+
+</div>
+
+<script>
+// let recordingKey = false;
+
+// function startKeyRecording() {
+
+//     recordingKey = true;
+
+//     document.getElementById("keyboardInput").value = "Press any key...";
+// }
+
+
+// document.addEventListener("keydown", function (event) {
+
+//     if (!recordingKey) return;
+
+//     event.preventDefault();
+
+//     let keyName = event.key.toLowerCase();
+
+//     if (keyName === " ") keyName = "space";
+
+//     document.getElementById("keyboardInput").value = keyName;
+
+//     recordingKey = false;
+// });
+let recordingKey = false;
+let pressedKeys = new Set();
+
+
+function startKeyRecording() {
+
+    recordingKey = true;
+    pressedKeys.clear();
+
+    document.getElementById("keyboardInput").value = "Press keys...";
+}
+
+
+document.addEventListener("keydown", function (event) {
+
+    if (!recordingKey) return;
+
+    event.preventDefault();
+
+    let key = event.key.toLowerCase();
+
+    if (key === " ") key = "space";
+
+    pressedKeys.add(key);
+
+    updateKeyDisplay();
+});
+
+
+document.addEventListener("keyup", function () {
+
+    if (!recordingKey) return;
+
+    recordingKey = false;
+});
+
+
+function updateKeyDisplay() {
+
+    const combo = Array.from(pressedKeys).join("+");
+
+    document.getElementById("keyboardInput").value = combo;
+}
+
+
+
+function openModifyPopup() {
+    document.getElementById("modifyPopup").style.display = "block";
+}
+
+function closeModify() {
+    document.getElementById("modifyPopup").style.display = "none";
+}
+
+
+document.getElementById("actionType").onchange = function () {
+
+    const type = this.value;
+
+    if (type === "keyboard") {
+        document.getElementById("keyboardBox").style.display = "block";
+        document.getElementById("systemBox").style.display = "none";
+    } else {
+        document.getElementById("keyboardBox").style.display = "none";
+        document.getElementById("systemBox").style.display = "block";
+    }
+};
+
+
+function submitModify() {
+
+    const gesture = document.getElementById("gestureSelect").value;
+    const type = document.getElementById("actionType").value;
+
+    let value;
+
+    if (type === "keyboard") {
+        value = document.getElementById("keyboardInput").value;
+    } else {
+        value = document.getElementById("systemAction").value;
+    }
+
+    fetch(BASE_URL + "/modify_gesture", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            gesture: gesture,
+            type: type,
+            value: value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        setStatus(data.message + "");
+
+        setTimeout(() => location.reload(), 1000);
+    });
+
+    closeModify();
+}
+
+const glow = document.getElementById("glow");
+
+document.addEventListener("mousemove", e => {
+    glow.style.left = e.clientX + "px";
+    glow.style.top = e.clientY + "px";
+});
+
+function setGlowColor(color) {
+    glow.style.background =
+        `radial-gradient(circle, ${color}55, transparent 70%)`;
+}
+
+const canvas = document.getElementById("particles");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let particles = [];
+
+for (let i = 0; i < 70; i++) {
+    particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2 + 1,
+        dx: Math.random() - 0.5,
+        dy: Math.random() - 0.5
+    });
+}
+
+function animateParticles() {
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "rgba(0,255,255,0.6)";
+
+    particles.forEach(p => {
+
+        p.x += p.dx;
+        p.y += p.dy;
+
+        if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    requestAnimationFrame(animateParticles);
+}
+
+animateParticles();
+
+const BASE_URL = "http://127.0.0.1:5000";
+const statusDiv = document.getElementById("status");
+
+function setStatus(text) {
+    statusDiv.innerText = text;
+}
+
+function startSystem() {
+    setStatus("Starting...");
+    fetch(BASE_URL + "/start")
+    .then(res => res.json())
+    .then(data => setStatus("Running"));
+}
+
+function stopSystem() {
+    setStatus("Stopping...");
+    fetch(BASE_URL + "/stop")
+    .then(res => res.json())
+    .then(data => setStatus("Stopped"));
+}
+
+function retrain() {
+    setStatus("Training...");
+    fetch(BASE_URL + "/retrain")
+    .then(res => res.json())
+    .then(data => setStatus("Training Done"));
+}
+
+function addGesture() {
+    setStatus("Opening...");
+    fetch(BASE_URL + "/add_gesture")
+    .then(res => res.json())
+    .then(data => setStatus("Collector Started"));
+}
+
+function openModifyPopup() {
+    document.getElementById("modifyPopup").style.display = "block";
+}
+
+function closeModify() {
+    document.getElementById("modifyPopup").style.display = "none";
+}
+
+function submitModify() {
+
+    const gesture = document.getElementById("gestureSelect").value;
+    const action = document.getElementById("actionSelect").value;
+
+    fetch(BASE_URL + "/modify_gesture", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            gesture: gesture,
+            action: action
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        if (data.status === "updated") {
+            setStatus("Gesture Updated");
+
+            setTimeout(() => location.reload(), 1000);
+        }
+        else {
+            setStatus("Update Failed");
+        }
+
+    });
+
+    closeModify();
+}
+
+</script>
+
+</body>
+</html>
